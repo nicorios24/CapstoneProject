@@ -327,6 +327,7 @@ season_predict_clean %>%
 
 # Plot 1
 predicted_wins <- season_predict |>
+  filter(week <= 13) |>
   group_by(predicted_winner) |>
   summarise(predicted_wins = n(), .groups = "drop") |>
   arrange(desc(predicted_wins))
@@ -336,7 +337,7 @@ ggplot(predicted_wins, aes(x = reorder(predicted_winner, predicted_wins), y = pr
   coord_flip() +
   scale_fill_nfl(type = "primary") +
   labs(
-    title = "Predicted Wins by Team (2025 Season)",
+    title = "Predicted Wins by Team (2026 Season)",
     x = "Team",
     y = "Predicted Wins"
   ) +
@@ -345,6 +346,11 @@ ggplot(predicted_wins, aes(x = reorder(predicted_winner, predicted_wins), y = pr
 
 # Plot 2
 actual_wins <- season_predict |>
+  filter(
+    week <= 13,
+    !is.na(home_score),
+    !is.na(away_score)
+  ) |>
   group_by(actual_winner) |>
   summarise(actual_wins = n(), .groups = "drop")
 
@@ -358,7 +364,7 @@ ggplot(wins_compare, aes(x = predicted_wins, y = actual_wins)) +
   geom_abline(slope = 1, intercept = 0, linetype = "dashed", color = "red") +
   geom_nfl_logos(aes(team_abbr = team), width = 0.06, position = position_jitter(width = 0.2, height = 0.2)) +
   labs(
-    title = "Predicted Wins vs Actual Wins",
+    title = "Predicted Wins vs Actual Wins (Through Week 13)",
     x = "Predicted Wins",
     y = "Actual Wins"
   )

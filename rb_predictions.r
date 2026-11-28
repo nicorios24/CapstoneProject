@@ -2733,6 +2733,154 @@ rb_2026_results_updated <- rb_multitask_data[season_2026_rows, ] |>
     predicted_any_td_probability
   )
 
+# ============================================================
+# UPCOMING WEEK RB PREDICTIONS
+# ============================================================
+
+# Find the next week after the latest 2026 player statistics
+next_week <- max(
+  rb_model_data_updated$week[
+    rb_model_data_updated$season == current_season &
+      rb_model_data_updated$season_type == "REG"
+  ],
+  na.rm = TRUE
+) + 1
+
+# Get each player's latest 2026 row and its matching matrix row
+upcoming_players <- rb_model_data_updated |>
+  mutate(matrix_row = row_number()) |>
+  filter(
+    season == current_season,
+    season_type == "REG"
+  ) |>
+  group_by(player_id) |>
+  slice_max(game_date, n = 1, with_ties = FALSE) |>
+  ungroup() |>
+  inner_join(
+    team_schedule |>
+      filter(
+        season == current_season,
+        season_type == "REG",
+        week == next_week
+      ) |>
+      select(team, opponent, gameday),
+    by = "team"
+  ) |>
+  mutate(
+    game_date = as.Date(gameday),
+    week = next_week
+  )
+
+# Reuse the existing feature matrix rows
+X_upcoming_updated <- rb_feature_matrix_prepared_updated[
+  upcoming_players$matrix_row,
+  ,
+  drop = FALSE
+]
+
+# Update the week number
+X_upcoming_updated[, "week"] <- next_week
+
+# Convert upcoming inputs into a tensor
+X_upcoming_torch_updated <- torch_tensor(
+  X_upcoming_updated,
+  dtype = torch_float()
+)
+
+# Generate upcoming-week predictions using the existing model
+upcoming_predictions_updated <- with_no_grad({
+  rb_model_updated(X_upcoming_torch_updated)
+})
+
+# Convert numeric predictions back to original units
+upcoming_numeric_scaled <- as_array(
+  upcoming_predictions_updated$numeric
+)
+
+upcoming_numeric <- sweep(
+  upcoming_numeric_scaled,
+  2,
+  target_sds,
+  "*"
+)
+
+upcoming_numeric <- sweep(
+  upcoming_numeric,
+  2,
+  target_means,
+  "+"
+)
+
+# Convert touchdown predictions into probabilities
+upcoming_td_probabilities <- as.vector(
+  as_array(
+    torch_sigmoid(upcoming_predictions_updated$touchdowns)
+  )
+)
+
+# Create upcoming-week results
+rb_upcoming_results <- upcoming_players |>
+  transmute(
+    player = player_name,
+    headshot_url,
+    season,
+    week,
+    season_type,
+    game_date,
+    team,
+    opponent,
+
+    actual_carries = NA_real_,
+    predicted_carries = round(upcoming_numeric[, 1], 1),
+
+    actual_rushing_yards = NA_real_,
+    predicted_rushing_yards = round(upcoming_numeric[, 2], 1),
+
+    actual_receptions = NA_real_,
+    predicted_receptions = round(upcoming_numeric[, 3], 1),
+
+    actual_receiving_yards = NA_real_,
+    predicted_receiving_yards = round(upcoming_numeric[, 4], 1),
+
+    actual_any_td = NA_integer_,
+
+    predicted_any_td_probability = sprintf(
+      "%.1f%%",
+      upcoming_td_probabilities * 100
+    ),
+
+    carries_error = NA_real_,
+    rushing_yards_error = NA_real_,
+    receptions_error = NA_real_,
+    receiving_yards_error = NA_real_,
+
+    td_streak,
+    td_rate_last_3,
+    td_rate_last_5
+  )
+
+# Add upcoming predictions to the existing 2026 results
+rb_2026_results_updated <- bind_rows(
+  rb_2026_results_updated,
+  rb_upcoming_results
+)
+
+# Display upcoming predictions
+rb_upcoming_results |>
+  select(
+    player,
+    team,
+    opponent,
+    week,
+    predicted_carries,
+    predicted_rushing_yards,
+    predicted_receptions,
+    predicted_receiving_yards,
+    predicted_any_td_probability
+  ) |>
+  arrange(team, player) |>
+  print(n = 50)
+
 View(rb_2026_results_updated)
 
 # Confirm the new model has the expected input count

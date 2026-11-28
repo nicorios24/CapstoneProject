@@ -11,6 +11,7 @@ library(yardstick)
 library(writexl)
 library(nflreadr)
 library(tidyverse)
+library(readxl)
 
 list.files(pattern = "\\.csv$", ignore.case = TRUE)
 
@@ -121,3 +122,147 @@ head(player_info)
 player_info %>%
   count(player_display_name) %>%
   filter(n > 1)
+
+# Load the player prediction results
+player_predictions <- read_excel(
+  "NFL_2026_Predictions.xlsx",
+  sheet = "Player Predictions"
+)
+
+# Combine the actual and predicted yardage
+# for each position into one dataset
+
+actual_predicted_data <- bind_rows(
+
+  # Quarterbacks
+  player_predictions |>
+    filter(position == "QB") |>
+    transmute(
+      position = "QB",
+      actual = actual_passing_yards,
+      predicted = predicted_passing_yards
+    ),
+
+  # Running backs
+  player_predictions |>
+    filter(position == "RB") |>
+    transmute(
+      position = "RB",
+      actual = actual_rushing_yards,
+      predicted = predicted_rushing_yards
+    ),
+
+  # Wide receivers
+  player_predictions |>
+    filter(position == "WR") |>
+    transmute(
+      position = "WR",
+      actual = actual_receiving_yards,
+      predicted = predicted_receiving_yards
+    ),
+
+  # Tight ends
+  player_predictions |>
+    filter(position == "TE") |>
+    transmute(
+      position = "TE",
+      actual = actual_receiving_yards,
+      predicted = predicted_receiving_yards
+    )
+) |>
+  filter(
+    !is.na(actual),
+    !is.na(predicted)
+  )
+
+# Calculate MAE and RMSE for each position
+position_metrics <- actual_predicted_data |>
+  group_by(position) |>
+  summarise(
+    sample_size = n(),
+    MAE = mean(abs(actual - predicted)),
+    RMSE = sqrt(mean((actual - predicted)^2)),
+    .groups = "drop"
+  )
+
+# Display the metrics
+position_metrics
+
+# Create the actual vs. predicted plot
+actual_vs_predicted_plot <- ggplot(
+  actual_predicted_data,
+  aes(x = actual, y = predicted)
+) +
+
+  # Individual player predictions
+  geom_point(
+    alpha = 0.35,
+    size = 1.5
+  ) +
+
+  # Perfect prediction reference line
+  geom_abline(
+    intercept = 0,
+    slope = 1,
+    linetype = "dashed",
+    linewidth = 0.8
+  ) +
+
+  # Separate panel for each position
+  facet_wrap(
+    ~ position,
+    scales = "free"
+  ) +
+
+  # Display MAE, RMSE, and sample size
+  geom_text(
+    data = position_metrics,
+    aes(
+      x = -Inf,
+      y = Inf,
+      label = sprintf(
+        "MAE: %.1f\nRMSE: %.1f\nN: %d",
+        MAE,
+        RMSE,
+        sample_size
+      )
+    ),
+    inherit.aes = FALSE,
+    hjust = -0.1,
+    vjust = 1.2,
+    size = 3.5
+  ) +
+
+  labs(
+    title = "Actual vs. Predicted NFL Player Statistics",
+    subtitle = "Comparison of model predictions across four position groups",
+    x = "Actual Yards",
+    y = "Predicted Yards"
+  ) +
+
+  theme_minimal(base_size = 14) +
+
+  theme(
+    plot.title = element_text(
+      face = "bold",
+      size = 17
+    ),
+    plot.subtitle = element_text(size = 11),
+    strip.text = element_text(
+      face = "bold",
+      size = 13
+    ),
+    panel.spacing = unit(1.5, "lines")
+  )
+
+# Display the plot
+actual_vs_predicted_plot
+
+# Save a high-resolution image for the poster
+ggsave(
+  "Actual_vs_Predicted_by_Position.png",
+  plot = actual_vs_predicted_plot,
+  width = 12,
+  height = 9,
+  dpi = 300
+)
