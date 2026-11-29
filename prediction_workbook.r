@@ -14,8 +14,26 @@ library(tidyverse)
 library(readxl)
 library(openxlsx)
 library(googledrive)
+library(googlesheets4)
 
 drive_auth()
+
+# Connect to the existing Google Sheet
+google_sheet_url <- "https://docs.google.com/spreadsheets/d/1WbW3JOmLmObQFNvD5UZjGLsSj_9ukIvRP6TUFWVBcu8/edit"
+
+gs4_auth()
+
+# Check that the Google Sheets batch-update endpoint is available
+gs4_endpoints("sheets.spreadsheets.batchUpdate")
+
+# Get worksheet information
+sheet_info <- sheet_properties(google_sheet_url)
+
+# Display worksheet names and IDs
+print(sheet_info[, c("name", "id", "grid_rows", "grid_columns")])
+
+# Check existing worksheet tabs
+sheet_names(google_sheet_url)
 
 list.files(pattern = "\\.csv$", ignore.case = TRUE)
 
@@ -408,29 +426,839 @@ saveWorkbook(
   overwrite = TRUE
 )
 
-# Upload and convert the workbook into Google Sheets
-google_sheet <- drive_upload(
-  media = "NFL_2026_Predictions.xlsx",
-  name = "NFL 2026 Predictions",
-  type = "spreadsheet"
+
+# ==========================================
+# GOOGLE SHEETS UPDATE AND FORMATTING
+# ==========================================
+
+google_sheet_url <- "https://docs.google.com/spreadsheets/d/1WbW3JOmLmObQFNvD5UZjGLsSj_9ukIvRP6TUFWVBcu8/edit"
+
+google_sheet <- as_sheets_id(google_sheet_url)
+
+# ------------------------------------------
+# 1. GET EXISTING WORKSHEET INFORMATION
+# ------------------------------------------
+
+sheet_info <- sheet_properties(google_sheet)
+
+player_sheet_id <- sheet_info$id[
+  sheet_info$name == "Player Predictions"
+]
+
+team_sheet_id <- sheet_info$id[
+  sheet_info$name == "Team Predictions"
+]
+
+# ------------------------------------------
+# 2. PREPARE PLAYER POSITION SECTIONS
+# ------------------------------------------
+
+player_sections <- list()
+player_layout <- list()
+
+current_row <- 4
+
+for (pos in c("QB", "RB", "WR", "TE")) {
+
+  position_data <- player_predictions %>%
+    filter(position == pos) %>%
+    select(where(~ !all(is.na(.)))) %>%
+    mutate(across(where(is.numeric), ~ round(.x, 2)))
+
+  if (nrow(position_data) == 0) next
+
+  heading_row <- current_row
+  header_row <- current_row + 1
+  data_start <- current_row + 2
+  data_end <- current_row + 1 + nrow(position_data)
+
+  player_sections[[pos]] <- position_data
+
+  player_layout[[pos]] <- list(
+    heading_row = heading_row,
+    header_row = header_row,
+    data_start = data_start,
+    data_end = data_end,
+    nrow = nrow(position_data),
+    ncol = ncol(position_data)
+  )
+
+  current_row <- current_row + nrow(position_data) + 4
+}
+
+player_max_cols <- ncol(player_predictions)
+team_max_cols <- ncol(team_predictions)
+
+player_required_rows <- max(4, current_row - 1)
+team_required_rows <- nrow(team_predictions) + 3
+
+# Keep existing grid dimensions when larger.
+player_grid_rows <- max(
+  sheet_info$grid_rows[sheet_info$id == player_sheet_id],
+  player_required_rows
 )
 
-# Allow anyone with the link to view the spreadsheet
-drive_share(
+player_grid_cols <- max(
+  sheet_info$grid_columns[sheet_info$id == player_sheet_id],
+  player_max_cols
+)
+
+team_grid_rows <- max(
+  sheet_info$grid_rows[sheet_info$id == team_sheet_id],
+  team_required_rows
+)
+
+team_grid_cols <- max(
+  sheet_info$grid_columns[sheet_info$id == team_sheet_id],
+  team_max_cols
+)
+
+# ------------------------------------------
+# 3. GOOGLE SHEETS API HELPER
+# ------------------------------------------
+
+batch_update <- function(requests) {
+
+  request <- googlesheets4::request_generate(
+    endpoint = "sheets.spreadsheets.batchUpdate",
+    params = list(
+      spreadsheetId = "1WbW3JOmLmObQFNvD5UZjGLsSj_9ukIvRP6TUFWVBcu8",
+      requests = requests
+    )
+  )
+
+  response <- googlesheets4::request_make(request)
+
+  if (httr::http_error(response)) {
+
+    cat("Google Sheets API Error:\n")
+
+    cat(
+      httr::content(
+        response,
+        as = "text",
+        encoding = "UTF-8"
+      )
+    )
+
+    stop("Formatting request failed. See Google error above.")
+  }
+
+  cat("Google Sheets formatting applied successfully!\n")
+
+  invisible(response)
+}
+
+# ------------------------------------------
+# 4. PREPARE EXISTING WORKSHEETS
+# ------------------------------------------
+
+# Remove old merged cells so the new sections
+# can be written in the correct locations.
+
+initial_requests <- list(
+
+  list(
+    unmergeCells = list(
+      range = list(
+        sheetId = player_sheet_id,
+        startRowIndex = 0,
+        endRowIndex = player_grid_rows,
+        startColumnIndex = 0,
+        endColumnIndex = player_grid_cols
+      )
+    )
+  ),
+
+  list(
+    unmergeCells = list(
+      range = list(
+        sheetId = team_sheet_id,
+        startRowIndex = 0,
+        endRowIndex = team_grid_rows,
+        startColumnIndex = 0,
+        endColumnIndex = team_grid_cols
+      )
+    )
+  ),
+
+  list(
+    updateSheetProperties = list(
+      properties = list(
+        sheetId = player_sheet_id,
+        gridProperties = list(
+          rowCount = player_grid_rows,
+          columnCount = player_grid_cols
+        )
+      ),
+      fields = "gridProperties.rowCount,gridProperties.columnCount"
+    )
+  ),
+
+  list(
+    updateSheetProperties = list(
+      properties = list(
+        sheetId = team_sheet_id,
+        gridProperties = list(
+          rowCount = team_grid_rows,
+          columnCount = team_grid_cols
+        )
+      ),
+      fields = "gridProperties.rowCount,gridProperties.columnCount"
+    )
+  )
+)
+
+batch_update(initial_requests)
+
+# ------------------------------------------
+# 5. CLEAR OLD VALUES
+# ------------------------------------------
+
+# These operations clear cell contents, not formatting.
+
+range_clear(
   google_sheet,
-  role = "reader",
-  type = "anyone"
+  range = paste0("A:", openxlsx::int2col(player_max_cols)),
+  sheet = "Player Predictions"
 )
 
-# Generate the Google Sheets link
-google_sheet_url <- paste0(
-  "https://docs.google.com/spreadsheets/d/",
-  google_sheet$id[1],
-  "/edit"
+range_clear(
+  google_sheet,
+  range = paste0("A:", openxlsx::int2col(team_max_cols)),
+  sheet = "Team Predictions"
 )
 
-# Display the link
-cat("Google Sheets link:\n", google_sheet_url)
+# ------------------------------------------
+# 6. WRITE PLAYER PREDICTIONS
+# ------------------------------------------
+
+range_write(
+  google_sheet,
+  data = data.frame(
+    value = "NFL 2026 PLAYER PREDICTIONS"
+  ),
+  range = "A1",
+  sheet = "Player Predictions",
+  col_names = FALSE,
+  reformat = FALSE
+)
+
+range_write(
+  google_sheet,
+  data = data.frame(
+    value = "Neural network projections by offensive position"
+  ),
+  range = "A2",
+  sheet = "Player Predictions",
+  col_names = FALSE,
+  reformat = FALSE
+)
+
+for (pos in names(player_sections)) {
+
+  layout <- player_layout[[pos]]
+
+  # Position heading
+  range_write(
+    google_sheet,
+    data = data.frame(
+      value = paste(pos, "PREDICTIONS")
+    ),
+    range = paste0("A", layout$heading_row),
+    sheet = "Player Predictions",
+    col_names = FALSE,
+    reformat = FALSE
+  )
+
+  # Position data and column headers
+  range_write(
+    google_sheet,
+    data = player_sections[[pos]],
+    range = paste0("A", layout$header_row),
+    sheet = "Player Predictions",
+    col_names = TRUE,
+    reformat = FALSE
+  )
+}
+
+# ------------------------------------------
+# 7. WRITE TEAM PREDICTIONS
+# ------------------------------------------
+
+range_write(
+  google_sheet,
+  data = data.frame(
+    value = "NFL 2026 TEAM PREDICTIONS"
+  ),
+  range = "A1",
+  sheet = "Team Predictions",
+  col_names = FALSE,
+  reformat = FALSE
+)
+
+range_write(
+  google_sheet,
+  data = team_predictions,
+  range = "A3",
+  sheet = "Team Predictions",
+  col_names = TRUE,
+  reformat = FALSE
+)
+
+# ==========================================
+# GOOGLE SHEETS FORMATTING
+# ==========================================
+
+# ------------------------------------------
+# 8. COLOR HELPER
+# ------------------------------------------
+
+hex_rgb <- function(hex) {
+
+  rgb_values <- grDevices::col2rgb(hex)[, 1] / 255
+
+  list(
+    red = unname(rgb_values[1]),
+    green = unname(rgb_values[2]),
+    blue = unname(rgb_values[3])
+  )
+}
+
+# ------------------------------------------
+# 9. FORMATTING REQUEST HELPERS
+# ------------------------------------------
+
+format_requests <- list()
+
+add_request <- function(request) {
+
+  format_requests[[length(format_requests) + 1]] <<- request
+}
+
+add_repeat_format <- function(
+    sheet_id,
+    start_row,
+    end_row,
+    start_col,
+    end_col,
+    format,
+    fields = "userEnteredFormat"
+) {
+
+  add_request(
+    list(
+      repeatCell = list(
+        range = list(
+          sheetId = sheet_id,
+          startRowIndex = start_row,
+          endRowIndex = end_row,
+          startColumnIndex = start_col,
+          endColumnIndex = end_col
+        ),
+        cell = list(
+          userEnteredFormat = format
+        ),
+        fields = fields
+      )
+    )
+  )
+}
+
+add_row_height <- function(sheet_id, start_row, end_row, height) {
+
+  add_request(
+    list(
+      updateDimensionProperties = list(
+        range = list(
+          sheetId = sheet_id,
+          dimension = "ROWS",
+          startIndex = start_row,
+          endIndex = end_row
+        ),
+        properties = list(
+          pixelSize = height
+        ),
+        fields = "pixelSize"
+      )
+    )
+  )
+}
+
+add_column_width <- function(sheet_id, columns, width) {
+
+  add_request(
+    list(
+      updateDimensionProperties = list(
+        range = list(
+          sheetId = sheet_id,
+          dimension = "COLUMNS",
+          startIndex = 0,
+          endIndex = columns
+        ),
+        properties = list(
+          pixelSize = width
+        ),
+        fields = "pixelSize"
+      )
+    )
+  )
+}
+
+add_merge <- function(sheet_id, row, columns) {
+
+  if (columns > 1) {
+
+    add_request(
+      list(
+        mergeCells = list(
+          range = list(
+            sheetId = sheet_id,
+            startRowIndex = row - 1,
+            endRowIndex = row,
+            startColumnIndex = 0,
+            endColumnIndex = columns
+          ),
+          mergeType = "MERGE_ALL"
+        )
+      )
+    )
+  }
+}
+
+# ------------------------------------------
+# 10. BASE FORMATTING
+# ------------------------------------------
+
+# Reset cell formatting on the two prediction
+# worksheets before applying the new design.
+
+base_format <- list(
+  backgroundColor = hex_rgb("#FFFFFF"),
+  textFormat = list(
+    foregroundColor = hex_rgb("#222222"),
+    fontSize = 10
+  ),
+  verticalAlignment = "MIDDLE",
+  wrapStrategy = "OVERFLOW_CELL"
+)
+
+add_repeat_format(
+  player_sheet_id,
+  0,
+  player_grid_rows,
+  0,
+  player_grid_cols,
+  base_format
+)
+
+add_repeat_format(
+  team_sheet_id,
+  0,
+  team_grid_rows,
+  0,
+  team_grid_cols,
+  base_format
+)
+
+# ------------------------------------------
+# 11. MAIN TITLE FORMATTING
+# ------------------------------------------
+
+title_format <- list(
+  backgroundColor = hex_rgb("#17365D"),
+  textFormat = list(
+    foregroundColor = hex_rgb("#FFFFFF"),
+    bold = TRUE,
+    fontSize = 18
+  ),
+  horizontalAlignment = "CENTER",
+  verticalAlignment = "MIDDLE"
+)
+
+subtitle_format <- list(
+  textFormat = list(
+    foregroundColor = hex_rgb("#666666"),
+    fontSize = 10
+  ),
+  verticalAlignment = "MIDDLE"
+)
+
+# Player title and subtitle
+add_merge(player_sheet_id, 1, player_max_cols)
+add_merge(player_sheet_id, 2, player_max_cols)
+
+add_repeat_format(
+  player_sheet_id,
+  0, 1,
+  0, player_max_cols,
+  title_format
+)
+
+add_repeat_format(
+  player_sheet_id,
+  1, 2,
+  0, player_max_cols,
+  subtitle_format
+)
+
+add_row_height(player_sheet_id, 0, 1, 32)
+
+# Team title
+add_merge(team_sheet_id, 1, team_max_cols)
+
+add_repeat_format(
+  team_sheet_id,
+  0, 1,
+  0, team_max_cols,
+  title_format
+)
+
+add_row_height(team_sheet_id, 0, 1, 32)
+
+# ------------------------------------------
+# 12. POSITION SECTION FORMATTING
+# ------------------------------------------
+
+position_colors <- list(
+  QB = "#4472C4",
+  RB = "#548235",
+  WR = "#C65911",
+  TE = "#7030A0"
+)
+
+for (pos in names(player_sections)) {
+
+  layout <- player_layout[[pos]]
+
+  # Position section heading
+  section_format <- list(
+    backgroundColor = hex_rgb(position_colors[[pos]]),
+    textFormat = list(
+      foregroundColor = hex_rgb("#FFFFFF"),
+      bold = TRUE,
+      fontSize = 12
+    ),
+    verticalAlignment = "MIDDLE"
+  )
+
+  add_merge(
+    player_sheet_id,
+    layout$heading_row,
+    layout$ncol
+  )
+
+  add_repeat_format(
+    player_sheet_id,
+    layout$heading_row - 1,
+    layout$heading_row,
+    0,
+    layout$ncol,
+    section_format
+  )
+
+  add_row_height(
+    player_sheet_id,
+    layout$heading_row - 1,
+    layout$heading_row,
+    24
+  )
+
+  # Column header formatting
+  header_format <- list(
+    backgroundColor = hex_rgb("#4472C4"),
+    textFormat = list(
+      foregroundColor = hex_rgb("#FFFFFF"),
+      bold = TRUE,
+      fontSize = 10
+    ),
+    horizontalAlignment = "CENTER",
+    verticalAlignment = "MIDDLE",
+    wrapStrategy = "WRAP"
+  )
+
+  add_repeat_format(
+    player_sheet_id,
+    layout$header_row - 1,
+    layout$header_row,
+    0,
+    layout$ncol,
+    header_format
+  )
+
+  add_row_height(
+    player_sheet_id,
+    layout$header_row - 1,
+    layout$header_row,
+    32
+  )
+
+  # Numeric formatting
+  numeric_columns <- which(
+    vapply(player_sections[[pos]], is.numeric, logical(1))
+  )
+
+  if (length(numeric_columns) > 0) {
+
+    add_repeat_format(
+      player_sheet_id,
+      layout$data_start - 1,
+      layout$data_end,
+      min(numeric_columns) - 1,
+      max(numeric_columns),
+      list(
+        numberFormat = list(
+          type = "NUMBER",
+          pattern = "0.00"
+        )
+      ),
+      fields = "userEnteredFormat.numberFormat"
+    )
+
+    # Apply number formatting only to actual numeric columns.
+    if (length(numeric_columns) > 1) {
+
+      for (column in numeric_columns) {
+
+        add_repeat_format(
+          player_sheet_id,
+          layout$data_start - 1,
+          layout$data_end,
+          column - 1,
+          column,
+          list(
+            numberFormat = list(
+              type = "NUMBER",
+              pattern = "0.00"
+            )
+          ),
+          fields = "userEnteredFormat.numberFormat"
+        )
+      }
+    }
+  }
+
+  # Alternate row shading
+  if (layout$nrow >= 2) {
+
+    for (row in seq(
+      layout$data_start + 1,
+      layout$data_end,
+      by = 2
+    )) {
+
+      add_repeat_format(
+        player_sheet_id,
+        row - 1,
+        row,
+        0,
+        layout$ncol,
+        list(
+          backgroundColor = hex_rgb("#EAF0F8")
+        ),
+        fields = "userEnteredFormat.backgroundColor"
+      )
+    }
+  }
+
+  # Surrounding table borders
+  add_request(
+    list(
+      updateBorders = list(
+        range = list(
+          sheetId = player_sheet_id,
+          startRowIndex = layout$header_row - 1,
+          endRowIndex = layout$data_end,
+          startColumnIndex = 0,
+          endColumnIndex = layout$ncol
+        ),
+        top = list(
+          style = "SOLID",
+          color = hex_rgb("#D9E2F3")
+        ),
+        bottom = list(
+          style = "SOLID",
+          color = hex_rgb("#D9E2F3")
+        ),
+        left = list(
+          style = "SOLID",
+          color = hex_rgb("#D9E2F3")
+        ),
+        right = list(
+          style = "SOLID",
+          color = hex_rgb("#D9E2F3")
+        )
+      )
+    )
+  )
+
+  # Dark navy header bottom border
+  add_request(
+    list(
+      updateBorders = list(
+        range = list(
+          sheetId = player_sheet_id,
+          startRowIndex = layout$header_row - 1,
+          endRowIndex = layout$header_row,
+          startColumnIndex = 0,
+          endColumnIndex = layout$ncol
+        ),
+        bottom = list(
+          style = "SOLID_MEDIUM",
+          color = hex_rgb("#17365D")
+        )
+      )
+    )
+  )
+}
+
+# ------------------------------------------
+# 13. TEAM HEADER FORMATTING
+# ------------------------------------------
+
+team_header_format <- list(
+  backgroundColor = hex_rgb("#17365D"),
+  textFormat = list(
+    foregroundColor = hex_rgb("#FFFFFF"),
+    bold = TRUE,
+    fontSize = 11
+  ),
+  horizontalAlignment = "CENTER",
+  verticalAlignment = "MIDDLE",
+  wrapStrategy = "WRAP"
+)
+
+add_repeat_format(
+  team_sheet_id,
+  2, 3,
+  0, team_max_cols,
+  team_header_format
+)
+
+add_row_height(team_sheet_id, 2, 3, 30)
+
+# Team table borders
+if (nrow(team_predictions) > 0) {
+
+  add_request(
+    list(
+      updateBorders = list(
+        range = list(
+          sheetId = team_sheet_id,
+          startRowIndex = 2,
+          endRowIndex = team_required_rows,
+          startColumnIndex = 0,
+          endColumnIndex = team_max_cols
+        ),
+        top = list(
+          style = "SOLID",
+          color = hex_rgb("#D9E2F3")
+        ),
+        bottom = list(
+          style = "SOLID",
+          color = hex_rgb("#D9E2F3")
+        ),
+        left = list(
+          style = "SOLID",
+          color = hex_rgb("#D9E2F3")
+        ),
+        right = list(
+          style = "SOLID",
+          color = hex_rgb("#D9E2F3")
+        )
+      )
+    )
+  )
+}
+
+# ------------------------------------------
+# 14. COLUMN WIDTHS
+# ------------------------------------------
+
+add_column_width(
+  player_sheet_id,
+  player_max_cols,
+  120
+)
+
+add_column_width(
+  team_sheet_id,
+  team_max_cols,
+  135
+)
+
+# ------------------------------------------
+# 15. FREEZE ROWS
+# ------------------------------------------
+
+add_request(
+  list(
+    updateSheetProperties = list(
+      properties = list(
+        sheetId = player_sheet_id,
+        gridProperties = list(
+          frozenRowCount = 3
+        )
+      ),
+      fields = "gridProperties.frozenRowCount"
+    )
+  )
+)
+
+add_request(
+  list(
+    updateSheetProperties = list(
+      properties = list(
+        sheetId = team_sheet_id,
+        gridProperties = list(
+          frozenRowCount = 3
+        )
+      ),
+      fields = "gridProperties.frozenRowCount"
+    )
+  )
+)
+
+# ------------------------------------------
+# 16. TEAM FILTER
+# ------------------------------------------
+
+if (nrow(team_predictions) > 0) {
+
+  add_request(
+    list(
+      setBasicFilter = list(
+        filter = list(
+          range = list(
+            sheetId = team_sheet_id,
+            startRowIndex = 2,
+            endRowIndex = team_required_rows,
+            startColumnIndex = 0,
+            endColumnIndex = team_max_cols
+          )
+        )
+      )
+    )
+  )
+}
+
+# ------------------------------------------
+# 17. APPLY ALL FORMATTING
+# ------------------------------------------
+
+batch_update(format_requests)
+
+# ------------------------------------------
+# 18. CONFIRM UPDATE
+# ------------------------------------------
+
+cat(
+  "\nGoogle Sheet successfully updated!\n",
+  "Player sections: QB, RB, WR, TE\n",
+  "Player rows: ", player_required_rows, "\n",
+  "Team rows: ", team_required_rows, "\n",
+  "Existing spreadsheet link: ", google_sheet_url, "\n"
+)
 
 names(qb_data)
 names(rb_data)
