@@ -12,6 +12,10 @@ library(writexl)
 library(nflreadr)
 library(tidyverse)
 library(readxl)
+library(openxlsx)
+library(googledrive)
+
+drive_auth()
 
 list.files(pattern = "\\.csv$", ignore.case = TRUE)
 
@@ -86,21 +90,347 @@ table(all_player_predictions$position)
 all_player_predictions %>%
   count(week, position)
 
+# Organize player predictions
 player_predictions <- all_player_predictions %>%
-  arrange(week, position, player_display_name)
+  filter(position %in% c("QB", "RB", "WR", "TE")) %>%
+  select(-any_of("headshot_url")) %>%
+  arrange(position, week, player_display_name)
 
+# Organize team predictions
 team_predictions <- team_data %>%
-  arrange(week)
+  arrange(week) %>%
+  mutate(across(where(is.numeric), ~ round(.x, 2)))
 
-write_xlsx(
-  list(
-    "Player Predictions" = player_predictions,
-    "Team Predictions" = team_predictions
-  ),
-  "NFL_2026_Predictions.xlsx"
+# Create the formatted Excel workbook
+wb <- createWorkbook()
+
+# Create worksheets
+addWorksheet(wb, "Player Predictions", gridLines = FALSE)
+addWorksheet(wb, "Team Predictions", gridLines = FALSE)
+
+# Styles
+title_style <- createStyle(
+  fontSize = 18,
+  textDecoration = "bold",
+  fontColour = "white",
+  fgFill = "#17365D",
+  halign = "center",
+  valign = "center"
 )
 
-file.exists("NFL_2026_Predictions.xlsx")
+subtitle_style <- createStyle(
+  fontSize = 10,
+  fontColour = "#666666"
+)
+
+header_style <- createStyle(
+  fontSize = 10,
+  textDecoration = "bold",
+  fontColour = "white",
+  fgFill = "#4472C4",
+  halign = "center",
+  valign = "center",
+  border = "Bottom",
+  borderColour = "#17365D",
+  wrapText = TRUE
+)
+
+number_style <- createStyle(
+  numFmt = "0.00"
+)
+
+team_header_style <- createStyle(
+  fontSize = 11,
+  textDecoration = "bold",
+  fontColour = "white",
+  fgFill = "#17365D",
+  halign = "center",
+  valign = "center",
+  wrapText = TRUE
+)
+
+position_styles <- list(
+  QB = createStyle(
+    fontSize = 12,
+    textDecoration = "bold",
+    fontColour = "white",
+    fgFill = "#4472C4"
+  ),
+  RB = createStyle(
+    fontSize = 12,
+    textDecoration = "bold",
+    fontColour = "white",
+    fgFill = "#548235"
+  ),
+  WR = createStyle(
+    fontSize = 12,
+    textDecoration = "bold",
+    fontColour = "white",
+    fgFill = "#C65911"
+  ),
+  TE = createStyle(
+    fontSize = 12,
+    textDecoration = "bold",
+    fontColour = "#FFFFFF",
+    fgFill = "#7030A0"
+  )
+)
+
+# PLAYER PREDICTIONS SHEET
+
+player_sheet <- "Player Predictions"
+
+max_cols <- ncol(player_predictions)
+
+# Main title
+writeData(
+  wb,
+  player_sheet,
+  "NFL 2026 PLAYER PREDICTIONS",
+  startRow = 1,
+  startCol = 1
+)
+
+mergeCells(wb, player_sheet, cols = 1:max_cols, rows = 1)
+
+addStyle(
+  wb,
+  player_sheet,
+  title_style,
+  rows = 1,
+  cols = 1:max_cols,
+  gridExpand = TRUE
+)
+
+setRowHeights(wb, player_sheet, rows = 1, heights = 32)
+
+writeData(
+  wb,
+  player_sheet,
+  "Neural network projections by offensive position",
+  startRow = 2,
+  startCol = 1
+)
+
+mergeCells(wb, player_sheet, cols = 1:max_cols, rows = 2)
+
+addStyle(
+  wb,
+  player_sheet,
+  subtitle_style,
+  rows = 2,
+  cols = 1
+)
+
+# Write each position as its own section
+current_row <- 4
+
+for (pos in c("QB", "RB", "WR", "TE")) {
+
+  position_data <- player_predictions %>%
+    filter(position == pos) %>%
+    select(where(~ !all(is.na(.)))) %>%
+    mutate(across(where(is.numeric), ~ round(.x, 2)))
+
+  if (nrow(position_data) == 0) next
+
+  section_cols <- ncol(position_data)
+
+  # Position heading
+  writeData(
+    wb,
+    player_sheet,
+    paste(pos, "PREDICTIONS"),
+    startRow = current_row,
+    startCol = 1
+  )
+
+  mergeCells(
+    wb,
+    player_sheet,
+    cols = 1:section_cols,
+    rows = current_row
+  )
+
+  addStyle(
+    wb,
+    player_sheet,
+    position_styles[[pos]],
+    rows = current_row,
+    cols = 1:section_cols,
+    gridExpand = TRUE
+  )
+
+  setRowHeights(
+    wb,
+    player_sheet,
+    rows = current_row,
+    heights = 24
+  )
+
+  current_row <- current_row + 1
+
+  # Column headings and prediction data
+  writeData(
+    wb,
+    player_sheet,
+    position_data,
+    startRow = current_row,
+    startCol = 1,
+    headerStyle = header_style,
+    borders = "surrounding"
+  )
+
+  addStyle(
+  wb,
+  player_sheet,
+  number_style,
+  rows = (current_row + 1):(current_row + nrow(position_data)),
+  cols = which(sapply(position_data, is.numeric)),
+  gridExpand = TRUE,
+  stack = TRUE
+)
+
+  addStyle(
+    wb,
+    player_sheet,
+    header_style,
+    rows = current_row,
+    cols = 1:section_cols,
+    gridExpand = TRUE
+  )
+
+  setRowHeights(
+    wb,
+    player_sheet,
+    rows = current_row,
+    heights = 32
+  )
+
+  # Alternate row shading
+  if (nrow(position_data) > 0) {
+    alternate_style <- createStyle(
+      fgFill = "#EAF0F8"
+    )
+
+    data_rows <- (current_row + 1):(current_row + nrow(position_data))
+
+    addStyle(
+      wb,
+      player_sheet,
+      alternate_style,
+      rows = data_rows[seq_along(data_rows) %% 2 == 0],
+      cols = 1:section_cols,
+      gridExpand = TRUE,
+      stack = TRUE
+    )
+  }
+
+  current_row <- current_row + nrow(position_data) + 3
+}
+
+# Column widths and frozen title area
+setColWidths(
+  wb,
+  player_sheet,
+  cols = 1:max_cols,
+  widths = 16
+)
+
+freezePane(
+  wb,
+  player_sheet,
+  firstActiveRow = 4,
+  firstActiveCol = 1
+)
+
+# TEAM PREDICTIONS SHEET
+
+writeData(
+  wb,
+  "Team Predictions",
+  "NFL 2026 TEAM PREDICTIONS",
+  startRow = 1,
+  startCol = 1
+)
+
+mergeCells(
+  wb,
+  "Team Predictions",
+  cols = 1:ncol(team_predictions),
+  rows = 1
+)
+
+addStyle(
+  wb,
+  "Team Predictions",
+  title_style,
+  rows = 1,
+  cols = 1:ncol(team_predictions),
+  gridExpand = TRUE
+)
+
+writeData(
+  wb,
+  "Team Predictions",
+  team_predictions,
+  startRow = 3,
+  startCol = 1,
+  headerStyle = team_header_style,
+  borders = "surrounding",
+  withFilter = TRUE
+)
+
+setColWidths(
+  wb,
+  "Team Predictions",
+  cols = 1:ncol(team_predictions),
+  widths = 18
+)
+
+setRowHeights(
+  wb,
+  "Team Predictions",
+  rows = 3,
+  heights = 30
+)
+
+freezePane(
+  wb,
+  "Team Predictions",
+  firstActiveRow = 4
+)
+
+# Save the Excel workbook locally
+saveWorkbook(
+  wb,
+  "NFL_2026_Predictions.xlsx",
+  overwrite = TRUE
+)
+
+# Upload and convert the workbook into Google Sheets
+google_sheet <- drive_upload(
+  media = "NFL_2026_Predictions.xlsx",
+  name = "NFL 2026 Predictions",
+  type = "spreadsheet"
+)
+
+# Allow anyone with the link to view the spreadsheet
+drive_share(
+  google_sheet,
+  role = "reader",
+  type = "anyone"
+)
+
+# Generate the Google Sheets link
+google_sheet_url <- paste0(
+  "https://docs.google.com/spreadsheets/d/",
+  google_sheet$id[1],
+  "/edit"
+)
+
+# Display the link
+cat("Google Sheets link:\n", google_sheet_url)
 
 names(qb_data)
 names(rb_data)
@@ -123,11 +453,8 @@ player_info %>%
   count(player_display_name) %>%
   filter(n > 1)
 
-# Load the player prediction results
-player_predictions <- read_excel(
-  "NFL_2026_Predictions.xlsx",
-  sheet = "Player Predictions"
-)
+player_predictions <- all_player_predictions %>%
+  select(-any_of("headshot_url"))
 
 # Combine the actual and predicted yardage
 # for each position into one dataset
