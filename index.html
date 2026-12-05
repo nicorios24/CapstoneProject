@@ -725,59 +725,128 @@
         </div>
     </section>
 
-    <!-- Methodology -->
-    <section id="methodology">
-        <div class="container">
-            <div class="section-heading">
-                <div class="section-label">Development Process</div>
-                <h2>Methodology</h2>
+<!-- Methodology -->
+<section id="methodology">
+    <div class="container">
+        <div class="section-heading">
+            <div class="section-label">Development Process</div>
+            <h2>Methodology</h2>
+            <p>
+                The project follows a process of collecting, preparing,
+                training, and evaluating NFL data.
+            </p>
+        </div>
+
+        <div class="method-grid">
+            <div class="method-card">
+                <div class="step">01</div>
+                <h3>Data Collection</h3>
                 <p>
-                    The project follows a process of collecting, preparing,
-                    training, and evaluating NFL data.
+                    NFL historical data was retrieved using the
+                    nflreadr package in R.
                 </p>
             </div>
 
-            <div class="method-grid">
-                <div class="method-card">
-                    <div class="step">01</div>
-                    <h3>Data Collection</h3>
-                    <p>
-                        NFL historical data was retrieved using the
-                        nflreadr package in R.
-                    </p>
-                </div>
+            <div class="method-card">
+                <div class="step">02</div>
+                <h3>Data Preparation</h3>
+                <p>
+                    Data was cleaned and organized. Features included
+                    recent player performance, rolling averages, and
+                    opponent defensive statistics.
+                </p>
+            </div>
 
-                <div class="method-card">
-                    <div class="step">02</div>
-                    <h3>Data Preparation</h3>
-                    <p>
-                        Data was cleaned and organized. Features included
-                        recent player performance, rolling averages, and
-                        opponent defensive statistics.
-                    </p>
-                </div>
+            <div class="method-card">
+                <div class="step">03</div>
+                <h3>Model Development</h3>
+                <p>
+                    Neural networks were developed using R and the
+                    torch and luz packages to generate predictions.
+                </p>
+            </div>
 
-                <div class="method-card">
-                    <div class="step">03</div>
-                    <h3>Model Development</h3>
-                    <p>
-                        Neural networks were developed using R and the
-                        torch and luz packages to generate predictions.
-                    </p>
-                </div>
-
-                <div class="method-card">
-                    <div class="step">04</div>
-                    <h3>Model Evaluation</h3>
-                    <p>
-                        Predictions were evaluated using performance
-                        metrics such as accuracy, Brier score, log loss,
-                        and mean absolute error.
-                    </p>
-                </div>
+            <div class="method-card">
+                <div class="step">04</div>
+                <h3>Model Evaluation</h3>
+                <p>
+                    Predictions were evaluated using performance
+                    metrics such as accuracy, Brier score, log loss,
+                    and mean absolute error.
+                </p>
             </div>
         </div>
-    </section>
+
+        <!-- Prediction Targets -->
+        <div class="section-heading" style="margin-top: 60px;">
+            <div class="section-label">Model Objectives</div>
+            <h2>Prediction Targets</h2>
+            <p>
+                Separate models were developed for each offensive player
+                position, along with a team-level model. Each model
+                predicts statistics specific to its position.
+            </p>
+        </div>
+
+        <div class="method-grid">
+            <div class="method-card">
+                <h3>Quarterback (QB)</h3>
+                <ul>
+                    <li>Passing Attempts</li>
+                    <li>Passing Completions</li>
+                    <li>Passing Yards</li>
+                    <li>Passing Touchdowns</li>
+                    <li>Rushing Yards</li>
+                </ul>
+            </div>
+
+            <div class="method-card">
+                <h3>Running Back (RB)</h3>
+                <ul>
+                    <li>Carries</li>
+                    <li>Rushing Yards</li>
+                    <li>Receptions</li>
+                    <li>Receiving Yards</li>
+                    <li>Touchdown Probability</li>
+                </ul>
+            </div>
+
+            <div class="method-card">
+                <h3>Wide Receiver (WR)</h3>
+                <ul>
+                    <li>Targets</li>
+                    <li>Receptions</li>
+                    <li>Receiving Yards</li>
+                    <li>Touchdown Probability</li>
+                </ul>
+            </div>
+
+            <div class="method-card">
+                <h3>Tight End (TE)</h3>
+                <ul>
+                    <li>Targets</li>
+                    <li>Receptions</li>
+                    <li>Receiving Yards</li>
+                    <li>Touchdown Probability</li>
+                </ul>
+            </div>
+
+            <div class="method-card">
+                <h3>Team Model</h3>
+                <ul>
+                    <li>Probability of Each Team Winning a Game</li>
+                </ul>
+            </div>
+        </div>
+
+        <p style="margin-top: 25px;">
+            Player models estimate individual statistical performance,
+            while touchdown predictions are expressed as probabilities.
+            The team model estimates the probability of each team winning
+            an individual matchup.
+        </p>
+    </div>
+</section>
 
     <!-- Results -->
     <section class="results-section" id="results">
