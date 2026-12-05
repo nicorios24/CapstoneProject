@@ -393,6 +393,8 @@
             font-size: 0.94rem;
         }
 
+        /* Excel Workbook Card */
+
         .workbook-section {
             margin-top: 65px;
         }
@@ -407,28 +409,46 @@
             margin-bottom: 22px;
         }
 
-        .workbook-container {
-            width: 100%;
-            overflow: hidden;
-            background: white;
-            border-radius: 12px;
+        .excel-link {
+            display: flex;
+            align-items: center;
+            gap: 22px;
+            max-width: 550px;
+            margin-top: 25px;
+            padding: 25px;
+            background: var(--surface);
             border: 1px solid var(--border);
+            border-radius: 12px;
+            transition: 0.2s;
         }
 
-        .workbook-container iframe {
-            display: block;
-            width: 100%;
-            height: 650px;
-            border: none;
+        .excel-link:hover {
+            border-color: var(--primary-light);
+            transform: translateY(-4px);
         }
 
-        .workbook-link {
-            margin-top: 18px;
+        .excel-icon img {
+            width: 65px;
+            height: 65px;
+            object-fit: contain;
         }
 
-        .workbook-link a {
+        .excel-info h4 {
+            color: var(--text);
+            margin-bottom: 5px;
+            font-size: 1.05rem;
+        }
+
+        .excel-info p {
+            color: var(--muted);
+            font-size: 0.88rem;
+            margin-bottom: 8px;
+        }
+
+        .excel-info span {
             color: var(--primary-light);
-            text-decoration: underline;
+            font-size: 0.85rem;
+            font-weight: bold;
         }
 
         /* Technologies */
@@ -559,9 +579,17 @@
             .section-heading h2 {
                 font-size: 1.8rem;
             }
+        }
 
-            .workbook-container iframe {
-                height: 550px;
+        @media (max-width: 500px) {
+            .excel-link {
+                padding: 18px;
+                gap: 15px;
+            }
+
+            .excel-icon img {
+                width: 48px;
+                height: 48px;
             }
         }
     </style>
@@ -946,35 +974,34 @@
                 </p>
             </div>
 
-            <!-- Workbook -->
+            <!-- Excel Workbook -->
             <div class="workbook-section">
                 <h3>2026 NFL Predictions Workbook</h3>
 
                 <p>
-                    Explore the generated NFL predictions below. The workbook
-                    organizes player predictions by position and includes
-                    team-level prediction information.
+                    Explore the generated NFL predictions, including
+                    quarterback, running back, wide receiver, tight end,
+                    and team predictions.
                 </p>
 
-                <div class="workbook-container">
-                    <iframe
-                        src="https://1drv.ms/x/c/6301d6e9da1a49f6/IQQfyH-7H3ghSI6Zup5NhoUTAUV4n06ZXV8Hq0HqBDEqds0?em=2&wdAllowInteractivity=False&wdHideGridlines=True&wdHideHeaders=True&wdDownloadButton=True&wdInConfigurator=True"
-                        width="100%"
-                        height="650"
-                        frameborder="0"
-                        scrolling="no"
-                        title="NFL 2026 Predictions Excel Workbook">
-                    </iframe>
-                </div>
+                <a
+                    href="https://1drv.ms/x/c/6301d6e9da1a49f6/IQAfyH-7H3ghSI6Zup5NhoUTASxfC6hImL_-RXpZtNOPn3M?e=6CllaR"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="excel-link">
 
-                <p class="workbook-link">
-                    Having trouble viewing the workbook?
-                    <a href="https://1drv.ms/x/c/6301d6e9da1a49f6/IQAfyH-7H3ghSI6Zup5NhoUTASxfC6hImL_-RXpZtNOPn3M?e=6CllaR"
-                       target="_blank"
-                       rel="noopener noreferrer">
-                        Open the Excel workbook directly.
-                    </a>
-                </p>
+                    <div class="excel-icon">
+                        <img
+                            src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/microsoft-excel.svg"
+                            alt="Microsoft Excel Logo">
+                    </div>
+
+                    <div class="excel-info">
+                        <h4>Open NFL Predictions Workbook</h4>
+                        <p>View the 2026 NFL predictions in Microsoft Excel.</p>
+                        <span>Click to open workbook ↗</span>
+                    </div>
+                </a>
             </div>
         </div>
     </section>
@@ -1095,3 +1122,4 @@
 
 </body>
 </html>
+
