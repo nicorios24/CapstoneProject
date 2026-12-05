@@ -2,762 +2,1096 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="NFL Analytics Capstone Project: machine learning models for NFL game outcomes and player performance.">
-  <title>NFL Analytics | Machine Learning Capstone</title>
-  <style>
-    :root {
-      --bg: #07111f;
-      --bg-soft: #0b192b;
-      --panel: #102238;
-      --blue: #3b82f6;
-      --cyan: #38bdf8;
-      --text: #edf4ff;
-      --muted: #a8b8cc;
-      --line: rgba(148, 163, 184, 0.18);
-      --green: #34d399;
-      --radius: 18px;
-      --max-width: 1120px;
-    }
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="NFL Analytics Capstone Project - Machine learning models for NFL game outcomes and player performance predictions.">
+    <title>NFL Analytics | Capstone Project</title>
 
-    * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; scroll-padding-top: 86px; }
+    <style>
+        :root {
+            --background: #07111f;
+            --surface: #101e31;
+            --surface-light: #172941;
+            --primary: #3b82f6;
+            --primary-light: #60a5fa;
+            --text: #f1f5f9;
+            --muted: #a8b5c7;
+            --border: rgba(148, 163, 184, 0.18);
+        }
 
-    body {
-      margin: 0;
-      background:
-        radial-gradient(circle at 80% 0%, rgba(37, 99, 235, 0.16), transparent 30rem),
-        var(--bg);
-      color: var(--text);
-      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      line-height: 1.65;
-    }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            scroll-behavior: smooth;
+        }
 
-    a { color: inherit; text-decoration: none; }
-    .container { width: min(var(--max-width), calc(100% - 40px)); margin: 0 auto; }
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            background: var(--background);
+            color: var(--text);
+            line-height: 1.7;
+        }
 
-    .navbar {
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      background: rgba(7, 17, 31, 0.88);
-      border-bottom: 1px solid var(--line);
-      backdrop-filter: blur(14px);
-    }
+        a {
+            color: inherit;
+            text-decoration: none;
+        }
 
-    .nav-inner {
-      min-height: 72px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 24px;
-    }
+        .container {
+            width: 90%;
+            max-width: 1150px;
+            margin: auto;
+        }
 
-    .brand { font-weight: 800; letter-spacing: 0.02em; font-size: 1.05rem; }
-    .brand span { color: var(--cyan); }
-    .nav-links { display: flex; align-items: center; gap: 24px; }
-    .nav-links a { color: var(--muted); font-size: 0.9rem; transition: color .2s; }
-    .nav-links a:hover { color: white; }
+        /* Navigation */
 
-    .menu-toggle {
-      display: none;
-      border: 1px solid var(--line);
-      background: var(--panel);
-      color: var(--text);
-      border-radius: 10px;
-      padding: 8px 12px;
-      font: inherit;
-    }
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            background: rgba(7, 17, 31, 0.95);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+        }
 
-    .hero { padding: 104px 0 86px; }
+        nav {
+            min-height: 75px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
 
-    .eyebrow {
-      display: inline-flex;
-      align-items: center;
-      gap: 9px;
-      color: #bfdbfe;
-      background: rgba(59, 130, 246, 0.12);
-      border: 1px solid rgba(96, 165, 250, 0.25);
-      border-radius: 999px;
-      padding: 7px 13px;
-      font-size: 0.82rem;
-      font-weight: 650;
-    }
+        .logo {
+            font-size: 1.35rem;
+            font-weight: bold;
+            color: var(--text);
+            letter-spacing: 1px;
+        }
 
-    .eyebrow-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--green);
-      box-shadow: 0 0 12px rgba(52, 211, 153, .7);
-    }
+        .logo span {
+            color: var(--primary-light);
+        }
 
-    h1 {
-      max-width: 850px;
-      margin: 24px 0 18px;
-      font-size: clamp(2.6rem, 6vw, 5rem);
-      line-height: 1.04;
-      letter-spacing: -0.055em;
-    }
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 28px;
+            list-style: none;
+        }
 
-    .gradient-text {
-      background: linear-gradient(90deg, #60a5fa, #38bdf8 55%, #a5b4fc);
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
-    }
+        .nav-links a {
+            color: var(--muted);
+            font-size: 0.92rem;
+            transition: color 0.2s;
+        }
 
-    .hero-copy { max-width: 700px; color: var(--muted); font-size: 1.12rem; }
+        .nav-links a:hover {
+            color: var(--primary-light);
+        }
 
-    .hero-actions { display: flex; flex-wrap: wrap; gap: 13px; margin-top: 30px; }
+        .menu-toggle {
+            display: none;
+            background: none;
+            border: none;
+            color: var(--text);
+            font-size: 1.8rem;
+            cursor: pointer;
+        }
 
-    .button {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 9px;
-      padding: 12px 18px;
-      border-radius: 11px;
-      font-weight: 700;
-      font-size: .93rem;
-      border: 1px solid transparent;
-      transition: transform .2s, background .2s, border-color .2s;
-    }
+        /* Hero */
 
-    .button:hover { transform: translateY(-2px); }
-    .button-primary { background: var(--blue); color: white; }
-    .button-primary:hover { background: #2563eb; }
+        .hero {
+            min-height: 570px;
+            display: flex;
+            align-items: center;
+            text-align: center;
+            background:
+                radial-gradient(circle at 50% 20%, rgba(37, 99, 235, 0.22), transparent 45%),
+                linear-gradient(135deg, #07111f, #102746);
+            border-bottom: 1px solid var(--border);
+        }
 
-    .button-secondary {
-      border-color: rgba(148, 163, 184, .3);
-      color: var(--text);
-      background: rgba(16, 34, 56, .65);
-    }
+        .hero-content {
+            max-width: 850px;
+            margin: auto;
+            padding: 90px 0;
+        }
 
-    .button-secondary:hover { border-color: var(--cyan); }
+        .eyebrow {
+            display: inline-block;
+            color: var(--primary-light);
+            background: rgba(59, 130, 246, 0.12);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            padding: 7px 16px;
+            border-radius: 30px;
+            font-size: 0.85rem;
+            margin-bottom: 25px;
+        }
 
-    .hero-meta {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 22px;
-      margin-top: 38px;
-      color: var(--muted);
-      font-size: .88rem;
-    }
+        .hero h1 {
+            font-size: clamp(2.5rem, 6vw, 4.6rem);
+            line-height: 1.12;
+            margin-bottom: 25px;
+        }
 
-    .hero-meta strong { color: var(--text); }
+        .hero h1 span {
+            color: var(--primary-light);
+        }
 
-    section { padding: 76px 0; }
+        .hero p {
+            color: var(--muted);
+            font-size: 1.15rem;
+            max-width: 720px;
+            margin: 0 auto 35px;
+        }
 
-    .section-heading { max-width: 720px; margin-bottom: 32px; }
+        .button-group {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
 
-    .section-kicker {
-      color: var(--cyan);
-      text-transform: uppercase;
-      letter-spacing: .15em;
-      font-size: .75rem;
-      font-weight: 800;
-    }
+        .button {
+            display: inline-block;
+            padding: 13px 24px;
+            border-radius: 7px;
+            font-weight: bold;
+            transition: 0.2s;
+        }
 
-    h2 {
-      margin: 9px 0 12px;
-      font-size: clamp(1.9rem, 4vw, 2.65rem);
-      letter-spacing: -.035em;
-      line-height: 1.15;
-    }
+        .button-primary {
+            background: var(--primary);
+            color: white;
+        }
 
-    .section-heading p { margin: 0; color: var(--muted); }
+        .button-primary:hover {
+            background: #2563eb;
+            transform: translateY(-2px);
+        }
 
-    .about-grid {
-      display: grid;
-      grid-template-columns: 1.3fr .7fr;
-      gap: 22px;
-    }
+        .button-secondary {
+            border: 1px solid rgba(148, 163, 184, 0.4);
+            color: var(--text);
+        }
 
-    .panel {
-      background: linear-gradient(145deg, rgba(20, 43, 69, .88), rgba(12, 29, 48, .94));
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      padding: 27px;
-    }
+        .button-secondary:hover {
+            border-color: var(--primary-light);
+            color: var(--primary-light);
+        }
 
-    .panel p { color: var(--muted); margin: 0; }
-    .focus-list { display: grid; gap: 14px; }
+        /* General Sections */
 
-    .focus-item {
-      display: flex;
-      gap: 12px;
-      align-items: flex-start;
-      color: var(--muted);
-    }
+        section {
+            padding: 85px 0;
+            scroll-margin-top: 75px;
+        }
 
-    .check { color: var(--green); font-weight: 900; }
+        .section-heading {
+            text-align: center;
+            margin-bottom: 45px;
+        }
 
-    .model-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 17px;
-    }
+        .section-heading h2 {
+            font-size: 2.2rem;
+            margin-bottom: 12px;
+        }
 
-    .model-card {
-      padding: 23px;
-      border-radius: var(--radius);
-      background: var(--bg-soft);
-      border: 1px solid var(--line);
-      min-height: 190px;
-    }
+        .section-heading p {
+            color: var(--muted);
+            max-width: 720px;
+            margin: auto;
+        }
 
-    .model-icon {
-      width: 42px;
-      height: 42px;
-      display: grid;
-      place-items: center;
-      border-radius: 12px;
-      color: #bfdbfe;
-      background: rgba(59, 130, 246, .15);
-      font-size: 1.2rem;
-      margin-bottom: 17px;
-    }
+        .section-label {
+            color: var(--primary-light);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-size: 0.78rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
 
-    .model-card h3 { margin: 0 0 8px; font-size: 1.08rem; }
-    .model-card p { margin: 0; color: var(--muted); font-size: .92rem; }
+        /* About */
 
-    .method-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 14px;
-    }
+        .about-grid {
+            display: grid;
+            grid-template-columns: 1.2fr 0.8fr;
+            gap: 35px;
+            align-items: start;
+        }
 
-    .method-step {
-      padding: 21px;
-      border-radius: 15px;
-      background: rgba(16, 34, 56, .72);
-      border: 1px solid var(--line);
-    }
+        .about-text p {
+            color: var(--muted);
+            margin-bottom: 18px;
+        }
 
-    .step-number {
-      color: var(--cyan);
-      font-size: .78rem;
-      font-weight: 800;
-      letter-spacing: .12em;
-    }
+        .about-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 28px;
+        }
 
-    .method-step h3 { margin: 8px 0 7px; font-size: 1rem; }
-    .method-step p { margin: 0; color: var(--muted); font-size: .88rem; }
+        .about-card h3 {
+            margin-bottom: 18px;
+            color: var(--primary-light);
+        }
 
-    .results-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 16px;
-    }
+        .about-card ul {
+            list-style: none;
+        }
 
-    .metric-card {
-      padding: 23px;
-      border-radius: 16px;
-      background: var(--panel);
-      border: 1px solid var(--line);
-    }
+        .about-card li {
+            color: var(--muted);
+            padding: 9px 0;
+            border-bottom: 1px solid var(--border);
+        }
 
-    .metric-label { color: var(--muted); font-size: .86rem; }
+        .about-card li:last-child {
+            border-bottom: none;
+        }
 
-    .metric-value {
-      margin: 7px 0 5px;
-      font-size: clamp(1.8rem, 4vw, 2.45rem);
-      line-height: 1.15;
-      font-weight: 800;
-      letter-spacing: -.04em;
-    }
+        /* Models */
 
-    .metric-note { color: #91a6bf; font-size: .8rem; }
+        .models-section {
+            background: #0a1728;
+        }
 
-    .result-detail {
-      margin-top: 20px;
-      padding: 22px 24px;
-      border-left: 3px solid var(--cyan);
-      background: rgba(56, 189, 248, .07);
-      border-radius: 0 13px 13px 0;
-    }
+        .model-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 22px;
+        }
 
-    .result-detail p { color: var(--muted); margin: 7px 0 0; }
+        .model-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 27px;
+            transition: transform 0.2s, border-color 0.2s;
+        }
 
-    .workbook-panel { padding: 0; overflow: hidden; }
+        .model-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--primary);
+        }
 
-    .workbook-top {
-      padding: 24px 27px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 18px;
-      border-bottom: 1px solid var(--line);
-    }
+        .model-icon {
+            width: 45px;
+            height: 45px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(59, 130, 246, 0.15);
+            border-radius: 10px;
+            color: var(--primary-light);
+            font-size: 1.4rem;
+            margin-bottom: 18px;
+        }
 
-    .workbook-top h3 { margin: 0 0 4px; font-size: 1.15rem; }
-    .workbook-top p { margin: 0; color: var(--muted); font-size: .88rem; }
+        .model-card h3 {
+            margin-bottom: 12px;
+        }
 
-    .workbook-frame-wrap { padding: 14px; background: #0a1727; }
+        .model-card p {
+            color: var(--muted);
+            font-size: 0.94rem;
+        }
 
-    .workbook-frame {
-      display: block;
-      width: 100%;
-      height: 620px;
-      border: 0;
-      border-radius: 10px;
-      background: #fff;
-    }
+        .model-tag {
+            display: inline-block;
+            margin-top: 18px;
+            padding: 5px 10px;
+            background: rgba(59, 130, 246, 0.12);
+            color: var(--primary-light);
+            border-radius: 5px;
+            font-size: 0.78rem;
+        }
 
-    .embed-help { padding: 0 27px 22px; color: var(--muted); font-size: .83rem; }
-    .embed-help code { color: #bfdbfe; overflow-wrap: anywhere; }
+        /* Methodology */
 
-    .tech-list { display: flex; flex-wrap: wrap; gap: 10px; }
+        .methodology-content {
+            max-width: 900px;
+            margin: auto;
+        }
 
-    .tech-tag {
-      padding: 9px 13px;
-      border-radius: 999px;
-      color: #cbdcf1;
-      border: 1px solid rgba(96, 165, 250, .22);
-      background: rgba(59, 130, 246, .09);
-      font-size: .88rem;
-      font-weight: 600;
-    }
+        .method-step {
+            display: grid;
+            grid-template-columns: 55px 1fr;
+            gap: 20px;
+            margin-bottom: 28px;
+            align-items: start;
+        }
 
-    .closing {
-      padding: 38px;
-      border-radius: var(--radius);
-      text-align: center;
-      background: linear-gradient(120deg, rgba(37, 99, 235, .2), rgba(56, 189, 248, .08));
-      border: 1px solid rgba(96, 165, 250, .22);
-    }
+        .step-number {
+            width: 45px;
+            height: 45px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: rgba(59, 130, 246, 0.15);
+            border: 1px solid rgba(59, 130, 246, 0.35);
+            color: var(--primary-light);
+            border-radius: 50%;
+            font-weight: bold;
+        }
 
-    .closing p {
-      color: var(--muted);
-      margin: 0 auto 22px;
-      max-width: 650px;
-    }
+        .method-step h3 {
+            margin-bottom: 7px;
+        }
 
-    footer {
-      border-top: 1px solid var(--line);
-      padding: 25px 0;
-      color: #8195ad;
-      font-size: .83rem;
-    }
+        .method-step p {
+            color: var(--muted);
+        }
 
-    .footer-inner {
-      display: flex;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 12px;
-    }
+        /* Results */
 
-    @media (max-width: 850px) {
-      .model-grid { grid-template-columns: repeat(2, 1fr); }
-      .method-grid { grid-template-columns: repeat(2, 1fr); }
-      .about-grid { grid-template-columns: 1fr; }
-    }
+        .results-section {
+            background: #0a1728;
+        }
 
-    @media (max-width: 620px) {
-      .container { width: min(100% - 28px, var(--max-width)); }
-      .nav-inner { min-height: 64px; }
-      .menu-toggle { display: inline-flex; }
+        .results-group {
+            margin-bottom: 55px;
+        }
 
-      .nav-links {
-        display: none;
-        position: absolute;
-        top: 64px;
-        left: 0;
-        right: 0;
-        padding: 18px 22px;
-        background: #091626;
-        border-bottom: 1px solid var(--line);
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 15px;
-      }
+        .results-group h3 {
+            font-size: 1.4rem;
+            margin-bottom: 20px;
+        }
 
-      .nav-links.open { display: flex; }
-      .hero { padding: 76px 0 62px; }
-      section { padding: 58px 0; }
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
 
-      .model-grid, .method-grid, .results-grid {
-        grid-template-columns: 1fr;
-      }
+        .metric-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 25px;
+            text-align: center;
+        }
 
-      .panel { padding: 22px; }
-      .workbook-frame { height: 520px; }
-      .closing { padding: 27px 20px; }
-      .hero-meta { gap: 12px 18px; }
-    }
-  </style>
+        .metric-value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--primary-light);
+            margin-bottom: 5px;
+        }
+
+        .metric-label {
+            color: var(--muted);
+            font-size: 0.9rem;
+        }
+
+        .results-note {
+            color: var(--muted);
+            margin-top: 20px;
+            font-size: 0.94rem;
+        }
+
+        .workbook-section {
+            margin-top: 65px;
+        }
+
+        .workbook-section h3 {
+            font-size: 1.5rem;
+            margin-bottom: 12px;
+        }
+
+        .workbook-section > p {
+            color: var(--muted);
+            margin-bottom: 22px;
+        }
+
+        .workbook-container {
+            width: 100%;
+            overflow: hidden;
+            background: white;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+        }
+
+        .workbook-container iframe {
+            display: block;
+            width: 100%;
+            height: 650px;
+            border: none;
+        }
+
+        .workbook-link {
+            margin-top: 18px;
+        }
+
+        .workbook-link a {
+            color: var(--primary-light);
+            text-decoration: underline;
+        }
+
+        /* Technologies */
+
+        .technology-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 18px;
+        }
+
+        .technology-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            text-align: center;
+            padding: 24px 15px;
+        }
+
+        .technology-card h3 {
+            color: var(--primary-light);
+            margin-bottom: 7px;
+        }
+
+        .technology-card p {
+            color: var(--muted);
+            font-size: 0.85rem;
+        }
+
+        /* GitHub CTA */
+
+        .github-section {
+            text-align: center;
+            background:
+                radial-gradient(circle at center, rgba(37, 99, 235, 0.18), transparent 60%),
+                #0a1728;
+        }
+
+        .github-section h2 {
+            font-size: 2rem;
+            margin-bottom: 15px;
+        }
+
+        .github-section p {
+            color: var(--muted);
+            max-width: 650px;
+            margin: 0 auto 28px;
+        }
+
+        /* Footer */
+
+        footer {
+            border-top: 1px solid var(--border);
+            padding: 28px 0;
+            text-align: center;
+            color: var(--muted);
+            font-size: 0.88rem;
+        }
+
+        footer a {
+            color: var(--primary-light);
+        }
+
+        /* Responsive Design */
+
+        @media (max-width: 850px) {
+            .model-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .about-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .technology-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 650px) {
+            .menu-toggle {
+                display: block;
+            }
+
+            .nav-links {
+                display: none;
+                position: absolute;
+                top: 75px;
+                left: 0;
+                width: 100%;
+                flex-direction: column;
+                gap: 0;
+                background: #0b192b;
+                border-bottom: 1px solid var(--border);
+                padding: 10px 0;
+            }
+
+            .nav-links.active {
+                display: flex;
+            }
+
+            .nav-links li {
+                width: 100%;
+                text-align: center;
+            }
+
+            .nav-links a {
+                display: block;
+                padding: 12px;
+            }
+
+            .hero {
+                min-height: 500px;
+            }
+
+            section {
+                padding: 65px 0;
+            }
+
+            .model-grid,
+            .metrics-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .technology-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .section-heading h2 {
+                font-size: 1.8rem;
+            }
+
+            .workbook-container iframe {
+                height: 550px;
+            }
+        }
+    </style>
 </head>
 
 <body>
-  <header class="navbar">
-    <div class="container nav-inner">
-      <a class="brand" href="#home">NFL<span>ANALYTICS</span></a>
 
-      <button class="menu-toggle" id="menuToggle" aria-label="Toggle navigation" aria-expanded="false">
-        Menu
-      </button>
+    <!-- Navigation -->
+    <header>
+        <div class="container">
+            <nav>
+                <a href="#home" class="logo">NFL<span> ANALYTICS</span></a>
 
-      <nav class="nav-links" id="navLinks" aria-label="Main navigation">
-        <a href="#about">About</a>
-        <a href="#models">Models</a>
-        <a href="#methodology">Methodology</a>
-        <a href="#results">Results</a>
-        <a href="#predictions">Predictions</a>
-        <a href="#technology">Technology</a>
-      </nav>
-    </div>
-  </header>
+                <button class="menu-toggle" id="menuToggle" aria-label="Toggle navigation">
+                    ☰
+                </button>
 
-  <main>
-    <!-- HERO -->
+                <ul class="nav-links" id="navLinks">
+                    <li><a href="#about">About</a></li>
+                    <li><a href="#models">Models</a></li>
+                    <li><a href="#methodology">Methodology</a></li>
+                    <li><a href="#results">Results</a></li>
+                    <li><a href="#technologies">Technologies</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Hero -->
     <section class="hero" id="home">
-      <div class="container">
-        <div class="eyebrow">
-          <span class="eyebrow-dot"></span>
-          MACHINE LEARNING · NFL ANALYTICS CAPSTONE
+        <div class="container">
+            <div class="hero-content">
+                <div class="eyebrow">Computer Science Capstone Project</div>
+
+                <h1>
+                    NFL Analytics &<br>
+                    <span>Machine Learning</span>
+                </h1>
+
+                <p>
+                    Exploring the application of machine learning and neural networks
+                    to predict NFL game outcomes and individual player performance
+                    using historical football data.
+                </p>
+
+                <div class="button-group">
+                    <a href="#models" class="button button-primary">Explore the Models</a>
+                    <a href="https://github.com/nicorios24/CapstoneProject"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="button button-secondary">View GitHub Repository</a>
+                </div>
+            </div>
         </div>
-
-        <h1>Turning NFL data into <span class="gradient-text">predictions.</span></h1>
-
-        <p class="hero-copy">
-          An applied machine learning project exploring NFL game outcomes and player performance.
-          Neural network models use historical game and player statistics to generate predictions
-          and evaluate how well data-driven approaches perform.
-        </p>
-
-        <div class="hero-actions">
-          <a class="button button-primary" href="#predictions">
-            Explore Predictions <span aria-hidden="true">↗</span>
-          </a>
-
-          <a class="button button-secondary"
-             href="https://github.com/nicorios24/CapstoneProject"
-             target="_blank" rel="noopener noreferrer">
-            View GitHub Repository <span aria-hidden="true">↗</span>
-          </a>
-        </div>
-
-        <div class="hero-meta">
-          <span><strong>Project:</strong> NFL Analytics</span>
-          <span><strong>Focus:</strong> Game & Player Prediction</span>
-          <span><strong>Tools:</strong> R and Machine Learning</span>
-        </div>
-      </div>
     </section>
 
-    <!-- ABOUT -->
+    <!-- About -->
     <section id="about">
-      <div class="container">
-        <div class="section-heading">
-          <div class="section-kicker">01 / About the Project</div>
-          <h2>Applying machine learning to the game of football.</h2>
-          <p>
-            This capstone investigates whether historical NFL performance data can help
-            predict game results and individual player statistics.
-          </p>
-        </div>
-
-        <div class="about-grid">
-          <div class="panel">
-            <p>
-              The project develops neural network models for two related prediction tasks:
-              estimating NFL game outcomes and forecasting player performance across
-              quarterback, running back, wide receiver, and tight end positions. The models
-              use past performance and matchup-related statistics to generate predictions
-              that can be compared with actual results.
-            </p>
-          </div>
-
-          <div class="panel focus-list">
-            <div class="focus-item"><span class="check">✓</span><span>Predict game outcomes and team results</span></div>
-            <div class="focus-item"><span class="check">✓</span><span>Estimate position-specific player statistics</span></div>
-            <div class="focus-item"><span class="check">✓</span><span>Evaluate model performance against baselines</span></div>
-            <div class="focus-item"><span class="check">✓</span><span>Present predictions in an organized workbook</span></div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- MODELS -->
-    <section id="models">
-      <div class="container">
-        <div class="section-heading">
-          <div class="section-kicker">02 / Prediction Models</div>
-          <h2>Two prediction areas. Multiple ways to evaluate performance.</h2>
-          <p>
-            Separate models are used to account for the different statistical patterns
-            involved in team outcomes and individual player production.
-          </p>
-        </div>
-
-        <div class="model-grid">
-          <article class="model-card">
-            <div class="model-icon" aria-hidden="true">🏈</div>
-            <h3>Game Outcome Model</h3>
-            <p>Estimates the probability of a team winning using team-level performance and matchup features.</p>
-          </article>
-
-          <article class="model-card">
-            <div class="model-icon" aria-hidden="true">QB</div>
-            <h3>Quarterback Model</h3>
-            <p>Predicts quarterback performance using recent passing statistics and historical trends.</p>
-          </article>
-
-          <article class="model-card">
-            <div class="model-icon" aria-hidden="true">RB</div>
-            <h3>Running Back Model</h3>
-            <p>Forecasts rushing production and evaluates predictions against a recent-performance baseline.</p>
-          </article>
-
-          <article class="model-card">
-            <div class="model-icon" aria-hidden="true">WR</div>
-            <h3>Wide Receiver Model</h3>
-            <p>Estimates receiving targets, receptions, and receiving yards.</p>
-          </article>
-
-          <article class="model-card">
-            <div class="model-icon" aria-hidden="true">TE</div>
-            <h3>Tight End Model</h3>
-            <p>Uses position-specific history and matchup information to estimate receiving production.</p>
-          </article>
-
-          <article class="model-card">
-            <div class="model-icon" aria-hidden="true">▦</div>
-            <h3>Prediction Workbook</h3>
-            <p>Combines player and team predictions in one workbook for convenient exploration.</p>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- METHODOLOGY -->
-    <section id="methodology">
-      <div class="container">
-        <div class="section-heading">
-          <div class="section-kicker">03 / Methodology</div>
-          <h2>From historical data to model evaluation.</h2>
-          <p>
-            The workflow focuses on preparing relevant features, training separate models,
-            and measuring prediction error.
-          </p>
-        </div>
-
-        <div class="method-grid">
-          <article class="method-step">
-            <div class="step-number">STEP 01</div>
-            <h3>Data Preparation</h3>
-            <p>Collect and organize historical NFL game and player statistics for modeling.</p>
-          </article>
-
-          <article class="method-step">
-            <div class="step-number">STEP 02</div>
-            <h3>Feature Engineering</h3>
-            <p>Create recent-performance averages, prior-game statistics, and opponent-related features.</p>
-          </article>
-
-          <article class="method-step">
-            <div class="step-number">STEP 03</div>
-            <h3>Model Training</h3>
-            <p>Train neural networks for game outcomes and separate player-position prediction tasks.</p>
-          </article>
-
-          <article class="method-step">
-            <div class="step-number">STEP 04</div>
-            <h3>Evaluation</h3>
-            <p>Compare predictions with actual outcomes and use baseline metrics to provide context.</p>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- RESULTS -->
-    <section id="results">
-      <div class="container">
-        <div class="section-heading">
-          <div class="section-kicker">04 / Model Results</div>
-          <h2>Measuring model performance.</h2>
-          <p>
-            Selected evaluation results from the project. Metrics are shown with their
-            corresponding task so they are not compared as if they measured the same thing.
-          </p>
-        </div>
-
-        <div class="results-grid">
-          <div class="metric-card">
-            <div class="metric-label">Game model accuracy</div>
-            <div class="metric-value">55.35%</div>
-            <div class="metric-note">2025 test data</div>
-          </div>
-
-          <div class="metric-card">
-            <div class="metric-label">Game model Brier score</div>
-            <div class="metric-value">0.2452</div>
-            <div class="metric-note">2025 test data · lower is better</div>
-          </div>
-
-          <div class="metric-card">
-            <div class="metric-label">Running back model MAE</div>
-            <div class="metric-value">19.5</div>
-            <div class="metric-note">Predicted rushing yards · average absolute error</div>
-          </div>
-
-          <div class="metric-card">
-            <div class="metric-label">Running back baseline MAE</div>
-            <div class="metric-value">21.3</div>
-            <div class="metric-note">Last-three-game average baseline</div>
-          </div>
-
-          <div class="metric-card">
-            <div class="metric-label">Wide receiver targets MAE</div>
-            <div class="metric-value">2.06</div>
-            <div class="metric-note">Evaluated wide receiver predictions</div>
-          </div>
-
-          <div class="metric-card">
-            <div class="metric-label">Wide receiver receiving yards MAE</div>
-            <div class="metric-value">22.0</div>
-            <div class="metric-note">Evaluated wide receiver predictions</div>
-          </div>
-        </div>
-
-        <div class="result-detail">
-          <strong>Running back model comparison</strong>
-          <p>
-            The running back neural network achieved an MAE of 19.5 rushing yards,
-            compared with 21.3 for the last-three-game average baseline. This is an
-            approximately 8.5% reduction in mean absolute error for the evaluated data.
-          </p>
-        </div>
-
-        <div class="result-detail">
-          <strong>Additional wide receiver result</strong>
-          <p>
-            The wide receiver model had a mean absolute error of 1.44 receptions on the
-            evaluated predictions. Its last-three-game baseline performed slightly better
-            for the evaluated targets, which is an important limitation to consider.
-          </p>
-        </div>
-      </div>
-    </section>
-
-    <!-- EXCEL WORKBOOK -->
-    <section id="predictions">
-      <div class="container">
-        <div class="section-heading">
-          <div class="section-kicker">05 / Explore the Predictions</div>
-          <h2>The prediction workbook.</h2>
-          <p>
-            Browse the player and team prediction workbook below. It contains
-            position-organized player predictions and team game predictions.
-          </p>
-        </div>
-
-        <div class="panel workbook-panel">
-          <div class="workbook-top">
-            <div>
-              <h3>NFL 2026 Predictions</h3>
-              <p>4,196 player records · 272 team game records</p>
+        <div class="container">
+            <div class="section-heading">
+                <div class="section-label">Project Overview</div>
+                <h2>About the Project</h2>
+                <p>
+                    Applying data science and machine learning techniques to
+                    professional football analytics.
+                </p>
             </div>
 
-            <a class="button button-primary"
-               href="https://1drv.ms/x/c/6301d6e9da1a49f6/IQAfyH-7H3ghSI6Zup5NhoUTASxfC6hImL_-RXpZtNOPn3M?e=6CllaR"
-               target="_blank" rel="noopener noreferrer">
-              Open Workbook ↗
+            <div class="about-grid">
+                <div class="about-text">
+                    <p>
+                        This project explores how historical NFL data can be used
+                        to develop predictive machine learning models. The main
+                        objective is to analyze football statistics and determine
+                        whether patterns in past performance can help predict
+                        future outcomes.
+                    </p>
+
+                    <p>
+                        The project focuses on two areas: predicting NFL game
+                        outcomes and estimating individual player performance.
+                        Separate models were developed for quarterbacks, running
+                        backs, wide receivers, and tight ends.
+                    </p>
+
+                    <p>
+                        Using R and neural network techniques, the project
+                        incorporates historical player statistics, team
+                        performance, and opponent defensive information to
+                        generate predictions.
+                    </p>
+                </div>
+
+                <div class="about-card">
+                    <h3>Project at a Glance</h3>
+                    <ul>
+                        <li><strong>Sport:</strong> National Football League</li>
+                        <li><strong>Primary Language:</strong> R</li>
+                        <li><strong>Approach:</strong> Machine Learning</li>
+                        <li><strong>Game Model:</strong> Game Outcome Prediction</li>
+                        <li><strong>Player Models:</strong> QB, RB, WR, TE</li>
+                        <li><strong>Project Type:</strong> Computer Science Capstone</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Models -->
+    <section class="models-section" id="models">
+        <div class="container">
+            <div class="section-heading">
+                <div class="section-label">Predictive Modeling</div>
+                <h2>Prediction Models</h2>
+                <p>
+                    The project uses separate models to evaluate team-level
+                    outcomes and individual player statistics.
+                </p>
+            </div>
+
+            <div class="model-grid">
+
+                <div class="model-card">
+                    <div class="model-icon">🏈</div>
+                    <h3>Game Outcome Model</h3>
+                    <p>
+                        Estimates the probability of an NFL team winning a game
+                        using historical team performance, scoring efficiency,
+                        turnovers, and other game-level statistics.
+                    </p>
+                    <span class="model-tag">Classification</span>
+                </div>
+
+                <div class="model-card">
+                    <div class="model-icon">🎯</div>
+                    <h3>Quarterback Model</h3>
+                    <p>
+                        Predicts quarterback performance using passing statistics,
+                        recent performance trends, and opponent defensive data.
+                    </p>
+                    <span class="model-tag">Player Predictions</span>
+                </div>
+
+                <div class="model-card">
+                    <div class="model-icon">🏃</div>
+                    <h3>Running Back Model</h3>
+                    <p>
+                        Estimates rushing performance by analyzing previous
+                        rushing production, recent averages, and opponent
+                        defensive performance.
+                    </p>
+                    <span class="model-tag">Rushing Yards</span>
+                </div>
+
+                <div class="model-card">
+                    <div class="model-icon">🙌</div>
+                    <h3>Wide Receiver Model</h3>
+                    <p>
+                        Predicts receiving production, including targets,
+                        receptions, and receiving yards, using historical
+                        statistics and recent performance.
+                    </p>
+                    <span class="model-tag">Receiving Statistics</span>
+                </div>
+
+                <div class="model-card">
+                    <div class="model-icon">🧤</div>
+                    <h3>Tight End Model</h3>
+                    <p>
+                        Estimates tight end receiving performance by examining
+                        previous production, recent trends, and opposing
+                        defensive statistics.
+                    </p>
+                    <span class="model-tag">Receiving Statistics</span>
+                </div>
+
+                <div class="model-card">
+                    <div class="model-icon">📊</div>
+                    <h3>Prediction Workbook</h3>
+                    <p>
+                        Organizes generated predictions into an Excel workbook
+                        with separate position sections and team-level
+                        prediction information.
+                    </p>
+                    <span class="model-tag">Results & Predictions</span>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- Methodology -->
+    <section id="methodology">
+        <div class="container">
+            <div class="section-heading">
+                <div class="section-label">Development Process</div>
+                <h2>Methodology</h2>
+                <p>
+                    A structured process was used to prepare NFL data,
+                    develop predictive models, and evaluate performance.
+                </p>
+            </div>
+
+            <div class="methodology-content">
+
+                <div class="method-step">
+                    <div class="step-number">1</div>
+                    <div>
+                        <h3>Data Collection</h3>
+                        <p>
+                            Historical NFL data was retrieved in R using the
+                            nflreadr package. The dataset includes team and
+                            player statistics across multiple NFL seasons.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="method-step">
+                    <div class="step-number">2</div>
+                    <div>
+                        <h3>Data Cleaning and Preparation</h3>
+                        <p>
+                            Data was organized, cleaned, and prepared for
+                            modeling. Missing values and inconsistent records
+                            were addressed, and relevant statistics were
+                            selected for each prediction task.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="method-step">
+                    <div class="step-number">3</div>
+                    <div>
+                        <h3>Feature Engineering</h3>
+                        <p>
+                            Features were developed using previous player
+                            performance, rolling averages, prior-season
+                            statistics, team efficiency, and opponent defensive
+                            performance.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="method-step">
+                    <div class="step-number">4</div>
+                    <div>
+                        <h3>Model Development</h3>
+                        <p>
+                            Neural networks were developed using the torch and
+                            luz packages in R. Separate models were trained for
+                            game outcomes and each major offensive player
+                            position.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="method-step">
+                    <div class="step-number">5</div>
+                    <div>
+                        <h3>Model Evaluation</h3>
+                        <p>
+                            Model performance was evaluated using appropriate
+                            classification and regression metrics. Results
+                            were also compared against baseline prediction
+                            approaches.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="method-step">
+                    <div class="step-number">6</div>
+                    <div>
+                        <h3>Prediction Generation</h3>
+                        <p>
+                            The trained models were used to generate NFL
+                            predictions, which were organized into an Excel
+                            workbook for reviewing team and player results.
+                        </p>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- Results -->
+    <section class="results-section" id="results">
+        <div class="container">
+            <div class="section-heading">
+                <div class="section-label">Model Performance</div>
+                <h2>Results & Predictions</h2>
+                <p>
+                    Selected evaluation results from the game outcome and
+                    player prediction models.
+                </p>
+            </div>
+
+            <!-- Game Results -->
+            <div class="results-group">
+                <h3>Game Outcome Model</h3>
+
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <div class="metric-value">55.35%</div>
+                        <div class="metric-label">2025 Test Accuracy</div>
+                    </div>
+
+                    <div class="metric-card">
+                        <div class="metric-value">0.2452</div>
+                        <div class="metric-label">Brier Score</div>
+                    </div>
+
+                    <div class="metric-card">
+                        <div class="metric-value">0.6834</div>
+                        <div class="metric-label">Log Loss</div>
+                    </div>
+                </div>
+
+                <p class="results-note">
+                    The game outcome model was evaluated on 2025 games.
+                    Accuracy measures the percentage of correctly classified
+                    outcomes, while Brier score and log loss evaluate the
+                    quality of predicted probabilities.
+                </p>
+            </div>
+
+            <!-- Running Back Results -->
+            <div class="results-group">
+                <h3>Running Back Rushing Yards Model</h3>
+
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <div class="metric-value">19.5</div>
+                        <div class="metric-label">Neural Network MAE</div>
+                    </div>
+
+                    <div class="metric-card">
+                        <div class="metric-value">21.3</div>
+                        <div class="metric-label">Baseline MAE</div>
+                    </div>
+
+                    <div class="metric-card">
+                        <div class="metric-value">8.5%</div>
+                        <div class="metric-label">Approximate MAE Reduction</div>
+                    </div>
+                </div>
+
+                <p class="results-note">
+                    The running back neural network achieved a mean absolute
+                    error of 19.5 rushing yards, compared with 21.3 yards
+                    from the last-three-game average baseline.
+                </p>
+            </div>
+
+            <!-- Wide Receiver Results -->
+            <div class="results-group">
+                <h3>Wide Receiver Model</h3>
+
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <div class="metric-value">2.06</div>
+                        <div class="metric-label">Targets MAE</div>
+                    </div>
+
+                    <div class="metric-card">
+                        <div class="metric-value">1.44</div>
+                        <div class="metric-label">Receptions MAE</div>
+                    </div>
+
+                    <div class="metric-card">
+                        <div class="metric-value">22.0</div>
+                        <div class="metric-label">Receiving Yards MAE</div>
+                    </div>
+                </div>
+
+                <p class="results-note">
+                    The wide receiver model was evaluated across 1,265 records.
+                    The last-three-game baseline performed slightly better
+                    for the evaluated wide receiver targets, showing that
+                    model performance can vary depending on the prediction
+                    target.
+                </p>
+            </div>
+
+            <!-- Workbook -->
+            <div class="workbook-section">
+                <h3>2026 NFL Predictions Workbook</h3>
+
+                <p>
+                    Explore the generated NFL predictions below. The workbook
+                    organizes player predictions by position and includes
+                    team-level prediction information.
+                </p>
+
+                <div class="workbook-container">
+                    <iframe
+                        src="https://1drv.ms/x/c/6301d6e9da1a49f6/IQQfyH-7H3ghSI6Zup5NhoUTAUV4n06ZXV8Hq0HqBDEqds0?em=2&wdAllowInteractivity=False&wdHideGridlines=True&wdHideHeaders=True&wdDownloadButton=True&wdInConfigurator=True"
+                        width="100%"
+                        height="650"
+                        frameborder="0"
+                        scrolling="no"
+                        title="NFL 2026 Predictions Excel Workbook">
+                    </iframe>
+                </div>
+
+                <p class="workbook-link">
+                    Having trouble viewing the workbook?
+                    <a href="https://1drv.ms/x/c/6301d6e9da1a49f6/IQAfyH-7H3ghSI6Zup5NhoUTASxfC6hImL_-RXpZtNOPn3M?e=6CllaR"
+                       target="_blank"
+                       rel="noopener noreferrer">
+                        Open the Excel workbook directly.
+                    </a>
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Technologies -->
+    <section id="technologies">
+        <div class="container">
+            <div class="section-heading">
+                <div class="section-label">Tools & Technologies</div>
+                <h2>Technologies Used</h2>
+                <p>
+                    Tools and packages used throughout data collection,
+                    analysis, model development, and prediction generation.
+                </p>
+            </div>
+
+            <div class="technology-grid">
+
+                <div class="technology-card">
+                    <h3>R</h3>
+                    <p>Programming Language</p>
+                </div>
+
+                <div class="technology-card">
+                    <h3>torch</h3>
+                    <p>Neural Network Development</p>
+                </div>
+
+                <div class="technology-card">
+                    <h3>luz</h3>
+                    <p>Model Training</p>
+                </div>
+
+                <div class="technology-card">
+                    <h3>tidyverse</h3>
+                    <p>Data Manipulation</p>
+                </div>
+
+                <div class="technology-card">
+                    <h3>nflreadr</h3>
+                    <p>NFL Data Retrieval</p>
+                </div>
+
+                <div class="technology-card">
+                    <h3>ggplot2</h3>
+                    <p>Data Visualization</p>
+                </div>
+
+                <div class="technology-card">
+                    <h3>Excel</h3>
+                    <p>Prediction Organization</p>
+                </div>
+
+                <div class="technology-card">
+                    <h3>GitHub</h3>
+                    <p>Version Control & Project Hosting</p>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- GitHub -->
+    <section class="github-section">
+        <div class="container">
+            <div class="section-label">Explore the Project</div>
+
+            <h2>View the Source Code</h2>
+
+            <p>
+                Visit the GitHub repository to explore the R scripts,
+                model development, data processing, and project files
+                behind this NFL analytics project.
+            </p>
+
+            <a href="https://github.com/nicorios24/CapstoneProject"
+               target="_blank"
+               rel="noopener noreferrer"
+               class="button button-primary">
+                View GitHub Repository
             </a>
-          </div>
-
-          <div class="workbook-frame-wrap">
-            <iframe
-              class="workbook-frame"
-              title="NFL 2026 Predictions Excel workbook"
-              src="https://1drv.ms/x/c/6301d6e9da1a49f6/IQAfyH-7H3ghSI6Zup5NhoUTASxfC6hImL_-RXpZtNOPn3M?e=6CllaR"
-              loading="lazy"
-              allowfullscreen>
-            </iframe>
-          </div>
-
-          <div class="embed-help">
-            If the workbook does not display inside this page, use the
-            <strong>Open Workbook</strong> button above. For a fully supported embedded
-            Excel view, replace the iframe <code>src</code> with the embed URL generated
-            in OneDrive using <strong>File → Share → Embed</strong>. The regular sharing
-            link and the dedicated embed URL are not always interchangeable.
-          </div>
         </div>
-      </div>
     </section>
 
-    <!-- TECHNOLOGIES -->
-    <section id="technology">
-      <div class="container">
-        <div class="section-heading">
-          <div class="section-kicker">06 / Technologies</div>
-          <h2>Tools used throughout the project.</h2>
-          <p>
-            The project uses R for data preparation, model development, evaluation,
-            and prediction output.
-          </p>
+    <!-- Footer -->
+    <footer>
+        <div class="container">
+            <p>
+                NFL Analytics Capstone Project |
+                Computer Science |
+                <a href="https://github.com/nicorios24/CapstoneProject"
+                   target="_blank"
+                   rel="noopener noreferrer">GitHub Repository</a>
+            </p>
+
+            <p style="margin-top: 8px;">
+                Developed as an exploration of machine learning
+                applications in professional football analytics.
+            </p>
         </div>
+    </footer>
 
-        <div class="tech-list">
-          <span class="tech-tag">R</span>
-          <span class="tech-tag">torch</span>
-          <span class="tech-tag">luz</span>
-          <span class="tech-tag">tidyverse</span>
-          <span class="tech-tag">nflreadr</span>
-          <span class="tech-tag">ggplot2</span>
-          <span class="tech-tag">GitHub</span>
-          <span class="tech-tag">Excel</span>
-        </div>
-      </div>
-    </section>
+    <!-- Mobile Navigation -->
+    <script>
+        const menuToggle = document.getElementById("menuToggle");
+        const navLinks = document.getElementById("navLinks");
 
-    <!-- GITHUB -->
-    <section>
-      <div class="container">
-        <div class="closing">
-          <div class="section-kicker">Project Repository</div>
-          <h2>Explore the code and project files.</h2>
-          <p>
-            Visit the GitHub repository to review the project source code,
-            development history, and supporting materials.
-          </p>
+        menuToggle.addEventListener("click", function () {
+            navLinks.classList.toggle("active");
+        });
 
-          <a class="button button-primary"
-             href="https://github.com/nicorios24/CapstoneProject"
-             target="_blank" rel="noopener noreferrer">
-            View GitHub Repository ↗
-          </a>
-        </div>
-      </div>
-    </section>
-  </main>
+        document.querySelectorAll(".nav-links a").forEach(function (link) {
+            link.addEventListener("click", function () {
+                navLinks.classList.remove("active");
+            });
+        });
+    </script>
 
-  <footer>
-    <div class="container footer-inner">
-      <span>NFL Analytics Capstone Project</span>
-      <span>Built with R · Machine Learning · GitHub Pages</span>
-    </div>
-  </footer>
-
-  <script>
-    const menuToggle = document.getElementById("menuToggle");
-    const navLinks = document.getElementById("navLinks");
-
-    menuToggle.addEventListener("click", () => {
-      const isOpen = navLinks.classList.toggle("open");
-      menuToggle.setAttribute("aria-expanded", String(isOpen));
-    });
-
-    navLinks.querySelectorAll("a").forEach((link) => {
-      link.addEventListener("click", () => {
-        navLinks.classList.remove("open");
-        menuToggle.setAttribute("aria-expanded", "false");
-      });
-    });
-  </script>
 </body>
 </html>
